@@ -18,6 +18,16 @@ class LedgerTests(unittest.TestCase):
     def tearDown(self):
         self.db.close()
 
+    def test_future_workspace_can_open_without_an_invalid_default_range(self):
+        future = ledger.create_workspace(self.db, {
+            'name': 'Future project', 'kind': 'business', 'start_date': '2099-06-01',
+        })
+        snapshot = ledger.state(self.db, future['id'])
+        self.assertEqual((snapshot['start'], snapshot['end']), ('2099-06-01', '2099-06-01'))
+        self.assertEqual(snapshot['summary']['net_cash_paise'], 0)
+        with self.assertRaises(ledger.LedgerError):
+            ledger.state(self.db, future['id'], end='2099-05-31')
+
     def post(self, kind, amount, key, **kwargs):
         data = dict(workspace_id=self.ws,project_id=self.project,kind=kind,date='2026-04-01',amount_paise=amount,key=key)
         data.update(kwargs)

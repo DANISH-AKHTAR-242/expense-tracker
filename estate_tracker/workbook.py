@@ -45,20 +45,32 @@ def _col(number):
     return name
 
 
-def _sheet(rows):
+def _sheet(rows, widths, *, summary=False):
     output = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
-              '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>']
+              '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+              '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" '
+              'activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>',
+              '<sheetFormatPr defaultRowHeight="19"/><cols>']
+    for index, width in enumerate(widths, 1):
+        output.append(f'<col min="{index}" max="{index}" width="{width}" customWidth="1"/>')
+    output.append('</cols><sheetData>')
     for row_number, row in enumerate(rows, 1):
-        output.append(f'<row r="{row_number}">')
+        heading = row_number == 1 or (summary and row_number == 8)
+        height = ' ht="26" customHeight="1"' if heading else ''
+        output.append(f'<row r="{row_number}"{height}>')
         for column, value in enumerate(row, 1):
             ref = f"{_col(column)}{row_number}"
             if isinstance(value, _Amount):
                 output.append(f'<c r="{ref}" s="1" t="n"><v>{_money(value.paise)}</v></c>')
             else:
                 # Inline strings, including formula-looking values, are never formulas.
-                output.append(f'<c r="{ref}" t="inlineStr"><is><t xml:space="preserve">{escape(_text(value))}</t></is></c>')
+                style = 2 if heading else 0
+                output.append(f'<c r="{ref}" s="{style}" t="inlineStr"><is><t xml:space="preserve">{escape(_text(value))}</t></is></c>')
         output.append('</row>')
-    output.append('</sheetData></worksheet>')
+    output.append('</sheetData>')
+    if not summary and len(rows[-1]) > 1:
+        output.append(f'<autoFilter ref="A1:{_col(len(widths))}{len(rows)}"/>')
+    output.append('</worksheet>')
     return "".join(output)
 
 
@@ -89,6 +101,8 @@ _KINDS = {
     "partner_expense": "Partner-paid expense", "apply_advance": "Advance allocation",
     "customer_credit": "Customer credit", "vendor_credit": "Supplier credit",
     "loan_received": "Loan received", "loan_repayment": "Loan repayment", "loan_lent": "Loan lent",
+    "loan_collection": "Loan repayment received", "card_payment": "Credit card payment",
+    "investment_purchase": "Investment purchase", "investment_sale": "Investment sale",
     "investment": "Investment", "opening": "Opening", "receivable": "Customer amount due",
     "payable": "Supplier amount due", "unapplied": "Unapplied amount",
 }
@@ -202,7 +216,7 @@ def build_workbook(state: dict, generated_at: str) -> bytes:
         _contract_summary(summary, totals)
         for account in state.get("accounts", []):
             if account.get("workspace_id") == workspace_id:
-                label = "Account: " + str(account.get("name", ""))
+                label = ("Card amount owed: " if account.get("kind") == "card" else "Account: ") + str(account.get("name", ""))
                 if not account.get("verified", False):
                     label += " (unverified)"
                 summary.append([label, _amount(account, "balance_paise")])
@@ -232,13 +246,40 @@ def build_workbook(state: dict, generated_at: str) -> bytes:
     root_rels = '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'
     workbook = '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Summary" sheetId="1" r:id="rId1"/><sheet name="Transactions" sheetId="2" r:id="rId2"/><sheet name="Open Items" sheetId="3" r:id="rId3"/></sheets></workbook>'
     book_rels = '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + ''.join(f'<Relationship Id="rId{i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet{i}.xml"/>' for i in range(1, 4)) + '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'
-    styles = '<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>'
+    styles = """<?xml version="1.0" encoding="UTF-8"?>
+    <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+      <fonts count="2">
+        <font><sz val="11"/><color rgb="FF172E29"/><name val="Calibri"/></font>
+        <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+      </fonts>
+      <fills count="3">
+        <fill><patternFill patternType="none"/></fill>
+        <fill><patternFill patternType="gray125"/></fill>
+        <fill><patternFill patternType="solid"><fgColor rgb="FF164C3E"/></patternFill></fill>
+      </fills>
+      <borders count="1"><border/></borders>
+      <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+      <cellXfs count="3">
+        <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1">
+          <alignment vertical="center" wrapText="1"/>
+        </xf>
+        <xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1">
+          <alignment vertical="center"/>
+        </xf>
+        <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1">
+          <alignment vertical="center"/>
+        </xf>
+      </cellXfs>
+      <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+    </styleSheet>"""
     output = BytesIO()
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
         for name, data in {"[Content_Types].xml": content_types, "_rels/.rels": root_rels,
                 "xl/workbook.xml": workbook, "xl/_rels/workbook.xml.rels": book_rels,
-                "xl/styles.xml": styles, "xl/worksheets/sheet1.xml": _sheet(summary),
-                "xl/worksheets/sheet2.xml": _sheet(transactions), "xl/worksheets/sheet3.xml": _sheet(open_rows)}.items():
+                "xl/styles.xml": styles,
+                "xl/worksheets/sheet1.xml": _sheet(summary, [42, 72], summary=True),
+                "xl/worksheets/sheet2.xml": _sheet(transactions, [16, 32, 23, 26, 23, 19, 24, 24, 24]),
+                "xl/worksheets/sheet3.xml": _sheet(open_rows, [32, 23, 26, 23, 16, 16, 24, 24, 28, 24, 24])}.items():
             archive.writestr(name, data.encode("utf-8"))
     return output.getvalue()
 
