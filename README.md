@@ -20,9 +20,11 @@ Closing the terminal stops the web app. To also stop its database, run `python -
 
 1. In **Accounts & setup**, create a workspace for a business, or a separate personal workspace. Enter the date from which its records are tracked.
 2. Select the workspace, add any projects and actual cash, bank, card or stored-value accounts, and enter their opening amounts. Mark amounts as verified only when you have checked them. UPI uses its linked account.
-3. Select the right workspace and project before using **Record activity**. Choose the relevant transaction type, enter the amount and date, and connect a bill, advance or project agreement where appropriate. For a partner-paid expense, select its project and record the partner; reimbursements link to that expense.
-4. Use **Activity** and **Overview** to review cash movement and open items. Filter by date and project. Cash movement is not profit; an uncollected contract amount is not necessarily due today. Agreement collection figures may be unavailable when receipts cannot be attributed safely.
-5. In **Reports & backup**, choose the desired scope and dates, review the selection, and download a workbook. Project workbooks are designed to use anonymous party labels and omit account information and private notes. Review the downloaded file before sharing it; a shared file can be copied or forwarded.
+3. In **Record activity**, check the workspace and project, then choose an activity type. A new form starts on **Expense paid**. Amounts accept plain rupees or grouped values such as ₹1,25,000.50. Link customer receipts to an agreement where applicable. Opening items use the workspace start date.
+4. For an existing bill, go to **Activity → Open items**. Choose **Pay**, **Collect**, or **Apply advance** where available. Check the linked project and bill, enter a partial amount or choose **Use full amount**, then save. Use **Reimburse** on a partner-paid project expense. Each shortcut opens a form for review.
+5. In **Overview**, review cash movement and overdue bills. The workspace view includes account balances. A project view shows only its own activity and commitments. Cash movement and profit are different measures. Uncollected amounts can include future milestones, and incomplete agreement history can leave collection totals unavailable.
+6. Search **Activity** by party, reference, account, project or notes. Expand a transaction to inspect links and start a reversal. Saving outside the current date range expands it to include the entry.
+7. In **Reports & backup**, select a business or project and apply any custom dates. Review the scope and counts before downloading. Activity searches only filter the on-screen list. Excel includes all eligible records for the applied dates and scope. Project workbooks use anonymous party labels and omit account details, original references and private notes. Review any file before sharing it.
 
 The first release records agreements, advances, bills, payments, transfers, refunds of available customer advances, partner movements, corrections by reversal, and opening items. Chargebacks, other refunds, formal period locking and automated loan schedules need further design. Confirm each business and project, account ownership, and actual starting balances before recording live activity. Project profit, statutory reporting, payroll, inventory, direct partner accounts and bank integrations are later candidates.
 
@@ -54,3 +56,5 @@ PostgreSQL and the web app listen on this computer's loopback interface. The Pos
 ## Tests
 
 Run `python -m unittest discover -s tests -v` from the project folder. On Windows with PostgreSQL 18 installed, set `$env:TRACKER_TEST_POSTGRES = '1'` before running the command to exercise migration, concurrent settlement, and backup recovery in isolated databases. Tests use fictional records.
+
+The optional browser test uses installed Chrome, Node.js and Playwright Core. It launches an isolated SQLite tracker on a temporary loopback port. With `playwright-core` available to Node, run `node tests/browser.cjs`. Neither Node nor Playwright is needed to use the tracker.

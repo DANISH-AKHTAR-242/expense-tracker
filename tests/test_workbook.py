@@ -40,6 +40,23 @@ class WorkbookTests(unittest.TestCase):
     def archive(self, state):
         return ZipFile(io.BytesIO(build_workbook(state, "2026-12-11 09:30:00 IST")))
 
+    def test_readable_headers_and_filters_cover_only_exported_rows(self):
+        state = sample()
+        state["events"][0]["kind"] = "card_payment"
+        with self.archive(state) as z:
+            for number, width, expected in [(1, 2, None), (2, 9, "A1:I3"), (3, 11, "A1:K2")]:
+                sheet = ET.fromstring(z.read(f"xl/worksheets/sheet{number}.xml"))
+                self.assertEqual(len(sheet.findall(".//x:col", NS)), width)
+                self.assertEqual(sheet.find(".//x:pane", NS).get("state"), "frozen")
+                self.assertEqual(sheet.find(".//x:c", NS).get("s"), "2")
+                filters = [f.get("ref") for f in sheet.findall("x:autoFilter", NS)]
+                self.assertEqual(filters, [expected] if expected else [])
+            self.assertIn(b"Credit card payment", z.read("xl/worksheets/sheet2.xml"))
+        state["events"] = state["open_items"] = []
+        with self.archive(state) as z:
+            for number in (2, 3):
+                self.assertNotIn(b"autoFilter", z.read(f"xl/worksheets/sheet{number}.xml"))
+
     def test_project_scope_privacy_and_recomputed_cash(self):
         with self.archive(sample()) as z:
             all_content = b"\n".join(z.read(name) for name in z.namelist()).decode("utf-8")

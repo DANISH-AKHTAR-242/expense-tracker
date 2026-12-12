@@ -1,70 +1,511 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <title>Ledgerly — Business finance</title>
-  <link rel="stylesheet" href="/static/styles.css">
-  <script defer src="/static/app.js"></script>
-</head>
-<body>
-  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-  <main id="auth-screen" class="auth-screen" hidden>
-    <section class="auth-card">
-      <div class="brand-mark">L<span>.</span></div>
-      <p class="eyebrow">YOUR BUSINESS, IN FOCUS</p>
-      <h1 id="auth-title">Welcome back</h1>
-      <p class="muted" id="auth-description">Sign in to your private finance workspace.</p>
-      <form id="auth-form" class="stack">
-        <label for="password">Password</label>
-        <input id="password" type="password" minlength="12" autocomplete="current-password" required placeholder="At least 12 characters">
-        <button id="auth-submit" class="button primary" type="submit">Sign in <span>→</span></button>
-      </form>
-      <p class="auth-foot">Your information stays in this local application.</p>
-    </section>
-  </main>
-  <div id="app" class="app-shell" hidden>
-    <aside class="sidebar">
-      <div class="brand"><div class="brand-mark small">L<span>.</span></div><div><strong>Ledgerly</strong><small>Business finance</small></div></div>
-      <p class="nav-caption">WORKSPACE</p>
-      <nav class="nav" aria-label="Main navigation">
-        <button class="nav-item active" data-view="overview"><span>◫</span> Overview</button>
-        <button class="nav-item" data-view="activity"><span>⇄</span> Activity</button>
-        <button class="nav-item" data-view="record"><span>＋</span> Record activity</button>
-        <button class="nav-item" data-view="accounts"><span>▤</span> Accounts &amp; setup</button>
-        <button class="nav-item" data-view="reports"><span>↧</span> Reports &amp; backup</button>
-      </nav>
-      <div class="sidebar-bottom"><div class="side-note"><span class="side-dot"></span><div><strong>Private workspace</strong><small>Only you have app access</small></div></div><button id="logout-button" class="logout">Sign out <span>↗</span></button></div>
-    </aside>
-    <main class="main-content">
-      <header class="topbar"><div><span class="top-label">YOUR WORKSPACE</span><span class="top-path"> / </span><span id="workspace-name">Overview</span></div><div class="top-actions"><span class="secure-label"><span class="status-dot"></span> Local &amp; private</span><div class="avatar" aria-label="Owner">O</div></div></header>
-      <div class="content-wrap">
-        <div class="page-heading"><div><p class="eyebrow" id="section-eyebrow">THE BIG PICTURE</p><h1 id="page-title">Overview</h1><p class="page-subtitle" id="page-subtitle">A clear view of the numbers that matter.</p></div><button id="quick-record" class="button primary">＋ <span>Record activity</span></button></div>
-        <section class="filter-bar" aria-label="Report filters">
-          <label>Business <select id="workspace-select" aria-label="Business"></select></label>
-          <label>Project <select id="project-select" aria-label="Project"></select></label>
-          <label>From <input id="start-date" type="date"></label><label>As of <input id="end-date" type="date"></label>
-          <button id="apply-filters" class="button secondary">Apply</button>
-        </section>
-        <p id="scope-hint" class="scope-hint"></p>
-        <section id="view-overview" class="view">
-          <div id="empty-onboarding" class="empty-onboarding" hidden><div class="empty-icon">✳</div><h2>Let's set up your workspace</h2><p>Start with a business or a private space for personal expenses. You can add projects and accounts next.</p><button class="button primary" data-go="accounts">Get started <span>→</span></button></div>
-          <div id="overview-content">
-            <div class="section-heading"><div><p class="eyebrow">YOUR MONEY, AT A GLANCE</p><h2>Cash activity</h2></div><span class="period-pill" id="period-label"></span></div>
-            <div class="metric-grid"><article class="metric"><div class="metric-top"><span>Money in</span><span class="metric-icon green">↙</span></div><strong id="metric-in">₹0.00</strong><small>Received in this period</small></article><article class="metric"><div class="metric-top"><span>Money out</span><span class="metric-icon peach">↗</span></div><strong id="metric-out">₹0.00</strong><small>Paid in this period</small></article><article class="metric featured"><div class="metric-top"><span>Net cash movement</span><span class="metric-icon light">⇄</span></div><strong id="metric-net">₹0.00</strong><small>Money in less money out · not profit</small></article></div>
-            <div class="dashboard-grid"><section class="panel"><div class="panel-header"><div><p class="eyebrow">KEEP TRACK</p><h2>Open amounts</h2></div><button class="text-button" data-go="activity">View activity →</button></div><div class="balance-list"><div><span>Customer bills unpaid</span><strong id="metric-receivable">₹0.00</strong></div><div><span>Supplier bills unpaid</span><strong id="metric-payable">₹0.00</strong></div><div><span>Customer advances held</span><strong id="metric-customer-advance">₹0.00</strong></div><div><span>Supplier prepayments</span><strong id="metric-vendor-advance">₹0.00</strong></div></div><p class="panel-foot">Open amounts are shown as of the selected date.</p></section>
-            <section class="panel"><div class="panel-header"><div><p class="eyebrow">CONTRACTS</p><h2>Project commitments</h2></div><span class="outline-icon">↗</span></div><div class="commitment"><span>Agreement value</span><strong id="metric-agreement">₹0.00</strong><div class="divider"></div><div><span>Collected to date</span><b id="metric-collected">₹0.00</b></div><div><span>Uncollected value</span><b id="metric-uncollected">₹0.00</b></div></div><p class="panel-foot">Uncollected does not always mean due today.</p></section></div>
-            <section class="panel recent-panel"><div class="panel-header"><div><p class="eyebrow">LATEST ENTRIES</p><h2>Recent activity</h2></div><button class="text-button" data-go="activity">See all activity →</button></div><div id="recent-list" class="activity-list"></div></section>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Ledgerly — Business finance</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script defer src="/static/app.js"></script>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <svg class="symbols" aria-hidden="true">
+      <symbol id="i-overview" viewBox="0 0 24 24">
+        <path d="M3 3h7v9H3zM14 3h7v5h-7zM3 16h7v5H3zM14 12h7v9h-7z" />
+      </symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 7h17l-4-4m5 14H4l4 4" /></symbol>
+      <symbol id="i-record" viewBox="0 0 24 24">
+        <path d="M12 7v10M7 12h10M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0" />
+      </symbol>
+      <symbol id="i-accounts" viewBox="0 0 24 24">
+        <path d="M20 7H5a2 2 0 0 1-.4-4L18 2v5M3 5v13a2 2 0 0 0 2 2h15V7m1 5h-5v4h5z" />
+      </symbol>
+      <symbol id="i-reports" viewBox="0 0 24 24"><path d="M14 2H5v20h14V7zM14 2v6h5M9 12h6m-6 5h4" /></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 3H4v18h6m5-14 5 5-5 5M9 12h11" /></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2" />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></symbol>
+      <symbol id="i-in" viewBox="0 0 24 24"><path d="M18 6 6 18m0-11v11h11" /></symbol>
+      <symbol id="i-out" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11" /></symbol>
+      <symbol id="i-net" viewBox="0 0 24 24"><path d="M4 8h16l-4-4m4 12H4l4 4" /></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6" />
+      </symbol>
+      <symbol id="i-bank" viewBox="0 0 24 24">
+        <path d="M2 9 12 3l10 6H2zm4 4v5m6-5v5m6-5v5M3 21h18" />
+      </symbol>
+      <symbol id="i-card" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM2 10h20M6 15h3" /></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" /></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6" /></symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 5V3h10v2M15 10h5v4h-5z" /></symbol>
+      <symbol id="i-cash" viewBox="0 0 24 24">
+        <path d="M2 5h20v14H2zm13 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 12h.5M18 12h.5" />
+      </symbol>
+    </svg>
+    <div id="notice" role="status" hidden></div>
+    <main id="auth-screen" hidden>
+      <div class="auth-card">
+        <aside class="cover">
+          <div class="brand">
+            <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+              <rect width="36" height="36" rx="11" fill="#cced9e" />
+              <path d="M9 9h6v12h12v6H9zM19 9h8l-8 8z" fill="#153e32" /></svg
+            >Ledgerly
           </div>
+          <h2>Business &amp; personal<br />finances</h2>
+          <svg class="terrain" viewBox="0 0 480 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <circle cx="333" cy="111" r="63" fill="#f5d292" />
+            <path fill="#477d69" d="M0 151 Q118 55 220 155T480 118V340H0" />
+            <path fill="#8eb99a" d="M0 230 Q168 203 296 150T480 122V340H0" />
+            <path fill="#c3dc98" d="M0 154 Q112 152 238 240T480 255V340H0" />
+            <path fill="#296351" d="M0 290 Q120 320 310 211T480 166V340H0" />
+            <path fill="#123d33" d="M0 199 Q98 214 200 281T480 246V340H0" />
+            <g fill="#143f34">
+              <path d="M54 78q-24 124 0 147q24-23 0-147" />
+              <path d="M80 115q-24 124 0 147q24-23 0-147" />
+              <path d="M109 91q-24 124 0 147q24-23 0-147" />
+              <path d="M390 49q-24 124 0 147q24-23 0-147" />
+              <path d="M418 87q-24 124 0 147q24-23 0-147" />
+            </g>
+            <g stroke="#eef5c5" stroke-width="1.1" opacity=".5" fill="none">
+              <path d="M0 330Q190 315 320 220T480 182" />
+              <path d="M0 339Q190 321 320 230T480 190" />
+              <path d="M0 348Q190 327 320 240T480 198" />
+              <path d="M0 357Q190 333 320 250T480 206" />
+              <path d="M0 366Q190 339 320 260T480 214" />
+              <path d="M0 375Q190 345 320 270T480 222" />
+              <path d="M0 384Q190 351 320 280T480 230" />
+              <path d="M0 393Q190 357 320 290T480 238" />
+              <path d="M0 402Q190 363 320 300T480 246" />
+              <path d="M0 411Q190 369 320 310T480 254" />
+              <path d="M0 420Q190 375 320 320T480 262" />
+              <path d="M0 429Q190 381 320 330T480 270" />
+              <path d="M0 438Q190 387 320 340T480 278" />
+            </g>
+          </svg>
+        </aside>
+        <section class="auth-content">
+          <div class="local">
+            <svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg> Private on this computer
+          </div>
+          <h1 id="auth-title">Welcome back</h1>
+          <p class="muted" id="auth-description"></p>
+          <form id="auth-form" class="stack">
+            <label
+              >Password<input
+                id="password"
+                type="password"
+                maxlength="512"
+                autocomplete="current-password"
+                required
+            /></label>
+            <label id="confirm-wrap"
+              >Confirm password<input
+                type="password"
+                id="confirm-password"
+                maxlength="512"
+                autocomplete="new-password"
+            /></label>
+            <label class="check"><input type="checkbox" id="show-password" />Show password</label>
+            <button type="submit" class="button primary" id="auth-submit">Sign in</button>
+          </form>
         </section>
-        <section id="view-activity" class="view" hidden><div class="section-heading"><div><p class="eyebrow">YOUR RECORDS</p><h2>Activity &amp; open items</h2></div></div><div class="panel"><div class="panel-header"><h2>Transactions</h2><span class="muted small-text">For the selected period</span></div><div id="all-events" class="table-wrap"></div></div><div class="panel spaced"><div class="panel-header"><h2>Open items</h2><span class="muted small-text">As of the selected date</span></div><div id="open-items" class="table-wrap"></div></div></section>
-        <section id="view-record" class="view" hidden><div class="form-layout"><div><p class="eyebrow">ONE ENTRY AT A TIME</p><h2>Record a financial event</h2><p class="muted">Choose the kind of activity and link it to the right account, project or outstanding item. Values are in rupees.</p><div class="tip"><strong>A little context goes a long way.</strong><p>Money received, bills and settlements are separate events. Linking them keeps your records clear.</p></div></div><div class="panel"><form id="event-form" class="form-grid"><label class="full">What would you like to record?<select id="event-kind" required></select></label><label id="event-date-wrap">Date<input id="event-date" type="date" required></label><label id="event-amount-wrap">Amount (₹)<input id="event-amount" type="text" inputmode="decimal" placeholder="0.00"></label><label id="event-account-wrap">Account<select id="event-account"></select></label><label id="event-target-wrap">To account / card<select id="event-target"></select></label><label id="event-related-wrap">Related item or original event<select id="event-related"></select></label><label id="event-advance-wrap">Advance to apply<select id="event-advance"></select></label><label id="event-party-wrap">Customer, vendor or partner<input id="event-party" maxlength="160" placeholder="Name or label"></label><label id="event-reference-wrap">Reference<input id="event-reference" maxlength="160" placeholder="Optional reference"></label><label id="event-due-wrap">Due date<input id="event-due" type="date"></label><label id="event-interest-wrap">Interest portion (₹)<input id="event-interest" type="text" inputmode="decimal" placeholder="0.00"></label><label id="event-note-wrap" class="full">Notes<input id="event-note" maxlength="500" placeholder="Optional details"></label><p class="form-hint full" id="event-help"></p><div class="full form-actions"><button type="submit" class="button primary">Save entry <span>→</span></button></div></form></div></div></section>
-        <section id="view-accounts" class="view" hidden><div class="setup-grid"><section class="panel"><p class="eyebrow">01 / ORGANIZE</p><h2>Add a workspace</h2><p class="muted small-text">Keep each business separate, or create a private personal space.</p><form id="workspace-form" class="stack"><label>Name<input id="new-workspace-name" required maxlength="120" placeholder="e.g. Landscaping"></label><label>Type<select id="new-workspace-kind"><option value="business">Business</option><option value="personal">Personal</option></select></label><label>Tracking start date<input id="new-workspace-date" type="date" required></label><button class="button secondary" type="submit">Add workspace +</button></form></section><section class="panel"><p class="eyebrow">02 / GROUP YOUR WORK</p><h2>Add a project</h2><p class="muted small-text">Projects belong to the business selected above.</p><form id="project-form" class="stack"><label>Project name<input id="new-project-name" required maxlength="120" placeholder="e.g. Garden renovation"></label><label>Property reference <span class="optional">optional</span><input id="new-project-property" maxlength="120" placeholder="e.g. Property A"></label><button class="button secondary" type="submit">Add project +</button></form></section><section class="panel"><p class="eyebrow">03 / KNOW YOUR BALANCE</p><h2>Add an account</h2><p class="muted small-text">Start with an actual source of money. UPI uses its linked account.</p><form id="account-form" class="stack"><label>Account name<input id="new-account-name" required maxlength="120" placeholder="e.g. Business bank"></label><label>Type<select id="new-account-kind"><option value="bank">Bank</option><option value="cash">Cash</option><option value="wallet">Wallet</option><option value="card">Credit card</option></select></label><label>Opening balance (₹)<input id="new-account-opening" inputmode="decimal" type="text" required placeholder="0.00"></label><label class="check"><input id="new-account-verified" type="checkbox"> I have verified this opening amount</label><button class="button secondary" type="submit">Add account +</button></form></section></div><section class="panel spaced"><div class="panel-header"><div><p class="eyebrow">YOUR ACCOUNTS</p><h2>Sources &amp; balances</h2><p class="muted small-text">These are balances for the whole workspace, even when a project is selected.</p></div></div><div id="account-list" class="account-grid"></div></section></section>
-        <section id="view-reports" class="view" hidden><div class="report-layout"><section class="panel"><div class="report-icon">↧</div><p class="eyebrow">EXCEL WORKBOOK</p><h2>Take your numbers with you</h2><p class="muted">Review the selected scope and dates before downloading. Project workbooks use scoped, anonymized labels for sharing.</p><div class="review-box"><div><span>Workspace</span><strong id="review-workspace">—</strong></div><div><span>Scope</span><strong id="review-project">—</strong></div><div><span>Activity dates</span><strong id="review-dates">—</strong></div><div><span>Included</span><strong>Summary · Transactions · Open Items</strong></div></div><p class="small-text muted">Open balances use the as-of date, including older unsettled items. The workbook is a snapshot and edits won't change your records.</p><button id="export-button" class="button primary">Review &amp; download Excel <span>↗</span></button></section><section class="panel"><div class="report-icon sand">▣</div><p class="eyebrow">KEEP A COPY</p><h2>Back up your records</h2><p class="muted">Download a complete copy of your local database and keep it somewhere private. It contains sensitive financial information.</p><button id="backup-button" class="button secondary">Download backup ↓</button></section></div></section>
-        <footer>Made for a clearer view of your finances. <span>Private by design.</span></footer>
       </div>
     </main>
-  </div>
-</body>
+    <div id="app" hidden>
+      <aside class="sidebar">
+        <div class="brand">
+          <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+            <rect width="36" height="36" rx="11" fill="#cced9e" />
+            <path d="M9 9h6v12h12v6H9zM19 9h8l-8 8z" fill="#153e32" /></svg
+          >Ledgerly
+        </div>
+        <label class="workspace" for="workspace-select"
+          ><span class="caption">Workspace</span
+          ><select id="workspace-select" aria-label="Workspace"></select
+        ></label>
+        <nav aria-label="Main navigation">
+          <button data-view="overview">
+            <svg class="icon" aria-hidden="true"><use href="#i-overview" /></svg>Overview
+          </button>
+          <button data-view="activity">
+            <svg class="icon" aria-hidden="true"><use href="#i-activity" /></svg>Activity
+          </button>
+          <button data-view="record">
+            <svg class="icon" aria-hidden="true"><use href="#i-record" /></svg>Record activity
+          </button>
+          <button data-view="accounts">
+            <svg class="icon" aria-hidden="true"><use href="#i-accounts" /></svg>Accounts & setup
+          </button>
+          <button data-view="reports">
+            <svg class="icon" aria-hidden="true"><use href="#i-reports" /></svg>Reports & backup
+          </button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="local">
+            <svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg> Local &amp; private
+          </div>
+          <button id="logout-button">
+            <svg class="icon" aria-hidden="true"><use href="#i-logout" /></svg> Sign out
+          </button>
+        </div>
+      </aside>
+      <main class="main-content">
+        <header>
+          <div>
+            <h1 id="page-title" tabindex="-1">Overview</h1>
+            <p class="muted" id="page-subtitle"></p>
+          </div>
+          <button id="quick-record" data-go="record" class="button primary">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg> Record activity
+          </button>
+        </header>
+        <form class="filter-bar" id="filters">
+          <label id="project-wrap">Project<select id="project-select"></select></label>
+          <div id="dates">
+            <label
+              >Period<select id="period">
+                <option value="all">Start to today</option>
+                <option value="month">This month</option>
+                <option value="today">Today</option>
+                <option value="custom">Custom dates</option>
+              </select></label
+            >
+            <label>From<input id="start-date" type="date" required /></label>
+            <label>As of<input id="end-date" type="date" required /></label>
+            <button id="apply-filters" class="button secondary" type="submit">Apply</button>
+          </div>
+        </form>
+        <p class="warning" id="date-hint" hidden>
+          Apply the date changes to update these figures and the Excel report.
+        </p>
+        <section id="view-overview">
+          <div class="panel empty-onboarding" id="empty-onboarding" hidden>
+            <div class="glyph">
+              <svg class="icon" aria-hidden="true"><use href="#i-accounts" /></svg>
+            </div>
+            <h2>Set up your first workspace</h2>
+            <p class="muted">
+              Start with a business or a private space for personal expenses. You can add accounts and
+              projects next.
+            </p>
+            <button class="button primary" data-go="accounts">
+              Get started <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+            </button>
+          </div>
+          <div id="overview-content">
+            <div class="setup-hint" id="setup-hint" hidden>
+              <div>
+                <strong>Add your first account</strong>
+                <p>Set an opening balance to start recording payments and receipts.</p>
+              </div>
+              <button class="button secondary" data-go="accounts">
+                Add account <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+              </button>
+            </div>
+            <div class="metric-grid">
+              <article class="metric featured">
+                <div class="metric-top">
+                  <span class="glyph"
+                    ><svg class="icon" aria-hidden="true"><use href="#i-net" /></svg></span
+                  >Net cash movement
+                </div>
+                <strong id="metric-net"></strong><small>Money in less money out</small>
+              </article>
+              <article class="metric">
+                <div class="metric-top">
+                  <span class="glyph in"
+                    ><svg class="icon" aria-hidden="true"><use href="#i-in" /></svg></span
+                  >Money in
+                </div>
+                <strong id="metric-in"></strong><small>Cash received during this period</small>
+              </article>
+              <article class="metric">
+                <div class="metric-top">
+                  <span class="glyph out"
+                    ><svg class="icon" aria-hidden="true"><use href="#i-out" /></svg></span
+                  >Money out
+                </div>
+                <strong id="metric-out"></strong><small>Cash paid during this period</small>
+              </article>
+            </div>
+            <div class="dashboard-grid">
+              <section class="panel">
+                <div class="panel-header">
+                  <h2>Open amounts</h2>
+                  <button class="text-button" id="open-link">
+                    View items <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+                  </button>
+                </div>
+                <small id="open-cutoff"></small>
+                <div class="balance-list">
+                  <div><span>Unpaid customer bills</span><strong id="metric-receivable"></strong></div>
+                  <div><span>Unpaid supplier bills</span><strong id="metric-payable"></strong></div>
+                  <div><span>Customer advances held</span><strong id="metric-customer-advance"></strong></div>
+                  <div><span>Supplier prepayments</span><strong id="metric-vendor-advance"></strong></div>
+                  <div>
+                    <span>Partner reimbursements due</span><strong id="metric-partner-payable"></strong>
+                  </div>
+                </div>
+                <button id="overdue" class="badge warning" hidden></button>
+              </section>
+              <section class="panel" id="balance-panel">
+                <div class="panel-header">
+                  <h2>Account balances</h2>
+                  <button class="text-button" data-go="accounts">
+                    Manage <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+                  </button>
+                </div>
+                <small id="account-cutoff"></small>
+                <div id="balances"></div>
+              </section>
+              <section class="panel" id="contract-panel">
+                <div class="panel-header">
+                  <h2>Project commitments</h2>
+                  <svg class="icon" aria-hidden="true"><use href="#i-reports" /></svg>
+                </div>
+                <div class="balance-list">
+                  <div>Agreement value<strong id="metric-agreement"></strong></div>
+                  <div>Collected to date<strong id="metric-collected"></strong></div>
+                  <div>Uncollected value<strong id="metric-uncollected"></strong></div>
+                  <div id="excess-row">Excess collections<strong id="metric-excess"></strong></div>
+                </div>
+                <p class="warning" id="contract-review">
+                  Some receipts have incomplete agreement history. Check the links before using these totals.
+                </p>
+                <p class="muted small-text">Uncollected value may include amounts due later.</p>
+              </section>
+            </div>
+            <section class="panel spaced">
+              <div class="panel-header">
+                <h2>Recent activity</h2>
+                <button class="text-button" data-go="activity">
+                  View all <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+                </button>
+              </div>
+              <div id="recent-list"></div>
+            </section>
+          </div>
+        </section>
+        <section id="view-activity" class="panel" hidden>
+          <div class="tabs">
+            <button id="transactions-tab">Transactions</button><button id="items-tab">Open items</button>
+          </div>
+          <div class="tools">
+            <label class="search"
+              ><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg
+              ><input
+                aria-label="Search activity"
+                id="search"
+                type="search"
+                placeholder="Search party, reference, project or notes" /></label
+            ><select aria-label="Filter activity" id="type-filter"></select
+            ><button class="text-button" id="clear-search">Clear</button>
+          </div>
+          <p id="activity-caption" role="status" class="small-text muted"></p>
+          <div id="activity-list"></div>
+        </section>
+        <section id="view-record" hidden>
+          <div class="form-layout">
+            <div class="panel">
+              <form id="event-form" class="form-grid">
+                <label class="full">Activity type<select id="event-kind" required></select></label
+                ><label id="event-date-wrap">Date<input id="event-date" type="date" required /></label
+                ><label id="event-amount-wrap"
+                  >Amount (₹)<input
+                    id="event-amount"
+                    type="text"
+                    inputmode="decimal"
+                    placeholder="0.00" /></label
+                ><label id="event-account-wrap">Account<select id="event-account"></select></label
+                ><label id="event-target-wrap">To account / card<select id="event-target"></select></label
+                ><label id="event-related-wrap" class="full"
+                  >Related item or original event<select id="event-related"></select></label
+                ><label id="event-advance-wrap" class="full"
+                  >Advance to apply<select id="event-advance"></select></label
+                ><label class="full" id="event-agreement-wrap"
+                  >Project agreement (optional)<select id="event-agreement"></select></label
+                ><label id="event-party-wrap"
+                  >Customer, vendor or partner<input
+                    id="event-party"
+                    maxlength="160"
+                    placeholder="Name or label" /></label
+                ><label id="event-reference-wrap"
+                  >Reference<input
+                    id="event-reference"
+                    maxlength="160"
+                    placeholder="Optional reference" /></label
+                ><label id="event-due-wrap">Due date<input id="event-due" type="date" /></label
+                ><label id="event-interest-wrap"
+                  >Interest portion (₹)<input
+                    id="event-interest"
+                    type="text"
+                    inputmode="decimal"
+                    placeholder="0.00" /></label
+                ><label id="event-note-wrap" class="full"
+                  >Notes<input id="event-note" maxlength="500" placeholder="Optional details"
+                /></label>
+                <div class="full" id="remaining" hidden>
+                  <span id="available"></span
+                  ><button class="text-button" id="use-amount" type="button">Use full amount</button>
+                </div>
+                <div class="warning full" id="blocker" hidden></div>
+                <div class="full form-actions">
+                  <button class="text-button" type="button" id="clear-entry">Clear entry</button
+                  ><button type="submit" class="button primary">Save entry <span>→</span></button>
+                </div>
+              </form>
+            </div>
+            <aside class="entry-side">
+              <h2>Common entries</h2>
+              <div class="shortcuts">
+                <button data-kind="expense">Expense</button><button data-kind="receipt">Receipt</button
+                ><button data-kind="vendor_bill">Supplier bill</button
+                ><button data-kind="customer_bill">Customer bill</button
+                ><button data-kind="transfer">Transfer</button>
+              </div>
+              <div class="tip">
+                <strong id="event-title"></strong>
+                <p id="event-help"></p>
+                <button id="setup-link" class="text-button" data-go="accounts">
+                  Accounts &amp; setup <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+                </button>
+              </div>
+            </aside>
+          </div>
+        </section>
+        <section id="view-accounts" class="view" hidden>
+          <div class="setup-grid">
+            <section class="panel">
+              <p class="eyebrow">Workspace</p>
+              <h2>Add a workspace</h2>
+              <p class="muted small-text">Keep each business separate, or create a private personal space.</p>
+              <form id="workspace-form" class="stack">
+                <label
+                  >Name<input
+                    id="new-workspace-name"
+                    required
+                    maxlength="120"
+                    placeholder="e.g. Landscaping" /></label
+                ><label
+                  >Type<select id="new-workspace-kind">
+                    <option value="business">Business</option>
+                    <option value="personal">Personal</option>
+                  </select></label
+                ><label>Tracking start date<input id="new-workspace-date" type="date" required /></label
+                ><button class="button secondary" type="submit">Add workspace +</button>
+              </form>
+            </section>
+            <section class="panel">
+              <p class="eyebrow">Optional</p>
+              <h2>Add a project</h2>
+              <p class="muted small-text">Group related activity within this business.</p>
+              <form id="project-form" class="stack">
+                <label
+                  >Project name<input
+                    id="new-project-name"
+                    required
+                    maxlength="120"
+                    placeholder="e.g. Garden renovation" /></label
+                ><label
+                  >Property reference (optional)<input
+                    id="new-project-property"
+                    maxlength="120"
+                    placeholder="e.g. Property A" /></label
+                ><button class="button secondary" type="submit">Add project +</button>
+              </form>
+            </section>
+            <section class="panel">
+              <p class="eyebrow">Payment source</p>
+              <h2>Add an account</h2>
+              <p class="muted small-text">
+                Start with an actual source of money. UPI uses its linked account.
+              </p>
+              <form id="account-form" class="stack">
+                <label
+                  >Account name<input
+                    id="new-account-name"
+                    required
+                    maxlength="120"
+                    placeholder="e.g. Business bank" /></label
+                ><label
+                  >Type<select id="new-account-kind">
+                    <option value="bank">Bank</option>
+                    <option value="cash">Cash</option>
+                    <option value="wallet">Wallet</option>
+                    <option value="card">Credit card</option>
+                  </select></label
+                ><label
+                  ><span id="opening-label">Opening balance (₹)</span
+                  ><input
+                    id="new-account-opening"
+                    inputmode="decimal"
+                    type="text"
+                    required
+                    placeholder="0.00" /></label
+                ><label class="check"
+                  ><input id="new-account-verified" type="checkbox" /> I have verified this opening
+                  amount</label
+                ><button class="button secondary" type="submit">Add account +</button>
+              </form>
+            </section>
+          </div>
+          <section class="panel spaced">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">YOUR ACCOUNTS</p>
+                <h2>Sources &amp; balances</h2>
+                <p class="muted small-text">
+                  Balances for this workspace as of <span id="balance-date"></span>.
+                </p>
+              </div>
+            </div>
+            <div id="account-list" class="account-grid"></div>
+          </section>
+        </section>
+        <section id="view-reports" class="view" hidden>
+          <div class="report-layout">
+            <section class="panel">
+              <div class="report-icon">
+                <svg class="icon" aria-hidden="true"><use href="#i-reports" /></svg>
+              </div>
+              <p class="eyebrow">EXCEL WORKBOOK</p>
+              <h2>Export to Excel</h2>
+              <p class="muted"><span id="report-note"></span></p>
+              <div class="review-box">
+                <div><span>Workspace</span><strong id="review-workspace">—</strong></div>
+                <div><span>Scope</span><strong id="review-project">—</strong></div>
+                <div><span>Activity dates</span><strong id="review-dates">—</strong></div>
+                <div><span>Records</span><strong id="review-counts"></strong></div>
+                <div><span>Included</span><strong>Summary · Transactions · Open Items</strong></div>
+              </div>
+              <p class="small-text muted">
+                Open balances use the as-of date, including older unsettled items. The workbook is a snapshot
+                and edits won't change your records.
+              </p>
+              <button id="export-button" class="button primary">
+                Download Excel <svg class="icon" aria-hidden="true"><use href="#i-download" /></svg>
+              </button>
+            </section>
+            <section class="panel">
+              <div class="report-icon sand">
+                <svg class="icon" aria-hidden="true"><use href="#i-accounts" /></svg>
+              </div>
+              <p class="eyebrow">KEEP A COPY</p>
+              <h2>Back up your records</h2>
+              <p class="muted">
+                Download a copy of all workspaces and your owner sign-in and keep it somewhere private. It
+                contains sensitive financial information.
+              </p>
+              <button id="backup-button" class="button secondary">
+                Download backup <svg class="icon" aria-hidden="true"><use href="#i-download" /></svg>
+              </button>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
 </html>

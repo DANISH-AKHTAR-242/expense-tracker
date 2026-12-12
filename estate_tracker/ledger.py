@@ -428,7 +428,8 @@ def _state_unlocked(db, workspace_id=None, project_id=None, start=None, end=None
     if project_id is not None:
         _row(db,'projects',project_id,workspace_id)
     start = _date(start or ws['start_date'],'start date')
-    end = _date(end or _today(),'end date')
+    # A workspace prepared before tracking starts must still open on first sign-in.
+    end = _date(end or max(_today(), ws['start_date']),'end date')
     if start > end or start < ws['start_date']:
         raise LedgerError('Invalid report date range or date before workspace start')
     projects = [dict(r) for r in db.execute('SELECT * FROM projects WHERE workspace_id=? ORDER BY id',(workspace_id,))]
